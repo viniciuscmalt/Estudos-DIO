@@ -4,5 +4,75 @@ Para este projeto utilizei Máquinas Virtuais pelo Virtual Box versão 7.2.22 r1
 
 No dia 15/12/2026, assisti todas as aulas sobre o projeto, e fui fazendo confore a professora explicava, mas não fui gravando meu avanço até o final, mas completei todo o projeto.
 
-Como prova, resolvi, primeiro, tirar foto de todos os comandos que usei ao longo do dia, e para isso utilizei o comando history no Kali Linux:
+Como prova, resolvi, primeiro, tirar foto de todos os comandos que usei ao longo do dia, e para isso utilizei o comando history no Kali Linux, como demonstrado em /images/Historico_1 e /images/Historico_2.
 
+Nessas imagens, fica claro que após usar msfconsole no Kali, tentei usar ping -c 3 10.0.2.15/24 e variações. Isso ocorreu porque na primeira vez que usei ip a no Metasploitable, ele devolveu esse IP, mas não estava conseguindo usá-lo nos exercícios do projeto, então reiniciei a máquina do Metasploitable, e dessa vez apareceu o número IP 192.168.56.102/24, e finalmente o comando ping identificou o computador.
+
+- Na imagem ip_metasploitable é possível ver que usei os comandos lsb_release -a e history antes de usa ip -a, isso se deve ao fato de ter tirado essa foto após terminado o projeto, e queria saber tanto a versão do Metasploitable para a linha 3 deste ReadMeProjeto01 e os comandos utilizados anteriormente neste projeto.
+
+Em após a resposta do ping, fiz a enumaração das portas como a professora instruiu, usando o Nmap através do comando:
+nmap -sV -p 21,22,80,445,139 196.168.56.102
+
+Neste comando, "nmap" é usado para chamar o programa Nmap para uso, "-sV" é usado para mostrar a versão das portas abertas, "-p" e os números imediatamente após, seguidos de ",", no caso "21,22,80,445,139" define as portas a serem testadas, enquanto o último número é o IPv4 da máquina alvo.
+
+A imagem nmap_enumeracao mostra os resultados do ping correto e enumeração.
+
+Em seguida, foi necessário criar os arquivos de texto, contendo nomes de usuários e senhas comuns para continuar o exercício. Na vida profissional, fora das aulas, esses arquivos podem possuir centenas de milhares ou até milhões de nomes, palavras e linhas para testar as defesas de qualquer máquina, mas nesses casos, o raciocínio é o mesmo do exercício, apenas em uma escala muito maior.
+
+Para esses arquivos, segui os comandos da professora e criei os arquivo users.txt e pass.txt, mas na primeira tentativa errei a digitação em "user/nmsfadmin/nadmin/nroot", trocando "nmsfadmin" por "nmfadmin", mas a segunda vez digitei corretamente.
+
+Posteriormente, para outro ataque, também criei os arquivos smb-user.txt, senhas_spray.txt e enum4_output.txt, como pode ser visto na imagem documentos_txt.jpeg
+
+Após a criação dos documentos de texto, fiz o primeiro teste de ataque usando Medusa com o comando:
+medusa -h 192.168.56.102 -U users.txt -P pass.txt -M ftp -t 6
+
+Neste comando, "medusa" chama o aplicativo Medusa para usar, "-h 192.168.56.102" determina a máquina-alvo para o ataque, "-U users.txt" determina qual arquivo vai ser usado como base para o teste de usuários, "-P pass.txt" determina o arquivo com as senhas para ser testar, "-M ftp" determina que o módulo a ser usado para o ataque será FTP, e "-t 6" programa que até 6 logins serão testados ao mesmo tempo.
+
+O resultado pode ser visto em medusa_1.jpeg
+
+Com os arquivos users.txt e pass.txt, consegui um resultado bem-sucedido, o que me permitiria acessar o computador-alvo usando:
+ftp 192.168.56.102
+
+A imagem acesso_ftp.jpeg mostra como consegui acessar o computador.
+
+Após isso, utilizei o comando a seguir para conseguir acessar o site DVWA:
+medusa -h 192.168.56.102 -U users.txt -P pass.txt -M http \ -m PAGE:'/dvwz/login.php' \ FORM'Username=^USER^&password=^PASS^&Login=Login' \m'FAIL=Login failed' -t 6
+
+Esse comando é usado para testar formulários HTTP, como no site DVWA, que foi usado para testar a segurança de formulário.
+
+O resultado está registrado em medusa_2.jpeg
+
+Por alguma razão, dessa vez houve falsos positivos, mas após testar um pouco, confirmei que a combinação correta era usuário "admin", senha "password", e com isso entrei em DVWA, o que significa que poderia usar o computador-alvo com comandos de nível administrador.
+
+Em imagem medusa_dvwa.jpeg, mostro que entrei no site.
+
+Na aula seguinte, a professora explicou sobre Enumeração SMB, utilizada para compartilhamento de pastas, documentos, impressoras e outros dispositivos e muito mais.
+
+Também vimos Password Spraying, sendo basicamente uma variação de Brute Force em que se utiliza uma senha comum em múltiplos usuários para descobrir uma combinação válida, mas apenas uma vez por usuário, evitando o bloqueio de senhas que muitos sistemas modernos já usam como prevenção.
+
+Após isso, para criar a lista para o último exercício, segundo as instruções da professora, usei esse comando para identificar usuários que poderiam ser usados no ataque de Password Spraying usando conexão SMB:
+enum4linux -a 192.168.56.102 | tee enum4_output.txt
+
+Em determinado momento foi necessário colocar a senha do Metasploitable ("msfadmin") para terminar o processo do comando, algo que poderia ter sido adquirido de outras formas, e mais uma razão para sempre evitar senhas fracas sempre que possível.
+
+O arquivo em si é muito longo, mas é fácil encontrar os usuários, pois sua estão no começo da lista, separados na sessão "Users on 192.168.56.102", como demonstrado no vídeo smb_users.mp4
+
+Em seguida, é necessário criar os arquivos smb_user.txt e senhas_spray.txt
+
+A professora também aponta que muitas senhas continuam comuns, como "welcome123", "password", "123456" e assim por diante, mesmo com os especialistas de cibersegurança sempre avisando para ser usar senhas difíceis.
+
+Enfim, chegou a hora de realizar o último teste do projeto, com o comando.
+medusa -h 192.168.56.102 -U smb_user.txt -P senhas_spray.txt -M smbnt -t 2 -T 50
+
+Neste comando, "-M smbnt" é um módulo específico para ataques via SMB, "-t 2" é simular dois usuários testando senhas ao mesmo tempo e "-T 50" significa até 50 hosts em paralelo, o que é demais para o laborátio que estamos usando, mas essencial em redes reais.
+
+A imagem medusa_3.jpeg é o resultado.
+
+E para testar se o resultado realmente funciona, pode-se usar esse comando para testar o acesso no outro computador:
+smbclient -L //192.168.56.102 -U msfadmin
+
+Com esse comando, você entra no computador alvo, "-L //192.168.56.102", com "-U msfadmin" permitindo acessá-lo já com o usuário msfadmin.
+
+O resultado está na imagem smb_msfadmin.jpeg
+
+E com isso, terminei o projeto. Houve mais comandos usados e testados, mas os principais eventos estão descritos neste arquivo.
