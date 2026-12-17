@@ -1,0 +1,16 @@
+# Ambientes virtuais Python
+.venv/
+venv/
+
+# Cache do Python
+_pycache_/
+*.pyc
+*.pyo
+
+# Chaves e logs gerados nos testes
+*.key
+*.log
+log.txt
+
+# Variáveis de ambiente / credenciais
+.env
